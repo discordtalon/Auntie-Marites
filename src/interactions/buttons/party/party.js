@@ -1,6 +1,9 @@
 import {
     partyCreateHandler,
     partyMyHandler,
+    partyJoinHandler,
+    partyLeaveHandler,
+    partyReserveHandler,
 } from '../../../handlers/partyButtons.js';
 
 function fromCustomId(handler) {
@@ -13,4 +16,7 @@ function fromCustomId(handler) {
 export default [
     fromCustomId(partyCreateHandler),
     fromCustomId(partyMyHandler),
+    fromCustomId(partyJoinHandler),
+    fromCustomId(partyLeaveHandler),
+    fromCustomId(partyReserveHandler),
 ];
