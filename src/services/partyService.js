@@ -105,6 +105,37 @@ export async function joinParty(guildId, partyId, userId, maxMembers = 12) {
     return party;
 }
 /**
+ * Add a member directly to the reserve list.
+ */
+export async function joinPartyReserve(guildId, partyId, userId) {
+    const party = await getFromDb(getPartyKey(guildId, partyId));
+
+    if (!party) {
+        throw new Error('Party not found.');
+    }
+
+    if (party.status !== 'open') {
+        throw new Error('This party is closed.');
+    }
+
+    if (
+        party.members.includes(userId) ||
+        party.reserves.includes(userId)
+    ) {
+        throw new Error('You are already registered.');
+    }
+
+    party.reserves.push(userId);
+
+    const saved = await setInDb(getPartyKey(guildId, partyId), party);
+
+    if (!saved) {
+        throw new Error('Failed to update party.');
+    }
+
+    return party;
+}
+/**
  * Remove a member from a party.
  * Automatically promotes the first reserve member.
  */
