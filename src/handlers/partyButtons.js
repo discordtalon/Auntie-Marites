@@ -1,11 +1,17 @@
-
 import {
     ActionRowBuilder,
     StringSelectMenuBuilder,
+    ButtonBuilder,
+    ButtonStyle,
     EmbedBuilder,
 } from 'discord.js';
 
-import { getGuildParties } from '../services/partyService.js';
+import {
+    getGuildParties,
+    joinParty,
+    leaveParty,
+    joinPartyReserve,
+} from '../services/partyService.js';
 
 const instances = [
     { label: '🏰 Ancient Tower (AT)', value: 'Ancient Tower (AT)' },
@@ -25,6 +31,87 @@ const instances = [
     { label: '👥 Gramps Party', value: 'Gramps Party' },
 ];
 
+const MAX_MEMBERS = 12;
+
+function buildPartyEmbed(party) {
+    return new EmbedBuilder()
+        .setColor(0x5865F2)
+        .setTitle(`🏰 ${party.instance}`)
+        .setDescription(
+            `**Party Leader:** <@${party.creatorId}>\n` +
+            `**Status:** ${party.status}\n\n` +
+            `**Main Members (${party.members.length}/${MAX_MEMBERS})**\n` +
+            `${party.members.map(id => `<@${id}>`).join('\n') || 'None'}\n\n` +
+            `**Reserve Members (${party.reserves.length})**\n` +
+            `${party.reserves.map(id => `<@${id}>`).join('\n') || 'None'}`
+        )
+        .setFooter({
+            text: `Party ID: ${party.id} • Talon Tales Party Organizer`,
+        });
+}
+
+function buildPartyButtons(partyId) {
+    return new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId(`party_join:${partyId}`)
+            .setLabel('Join Party')
+            .setStyle(ButtonStyle.Success),
+
+        new ButtonBuilder()
+            .setCustomId(`party_leave:${partyId}`)
+            .setLabel('Leave Party')
+            .setStyle(ButtonStyle.Danger),
+
+        new ButtonBuilder()
+            .setCustomId(`party_reserve:${partyId}`)
+            .setLabel('Join Reserve')
+            .setStyle(ButtonStyle.Secondary),
+    );
+}
+
+async function handlePartyAction(interaction, args, action) {
+    try {
+        const partyId = args[0];
+
+        if (!partyId) {
+            throw new Error('Invalid party ID.');
+        }
+
+        let party;
+
+        if (action === 'join') {
+            party = await joinParty(
+                interaction.guildId,
+                partyId,
+                interaction.user.id,
+                MAX_MEMBERS
+            );
+        } else if (action === 'leave') {
+            party = await leaveParty(
+                interaction.guildId,
+                partyId,
+                interaction.user.id
+            );
+        } else if (action === 'reserve') {
+            party = await joinPartyReserve(
+                interaction.guildId,
+                partyId,
+                interaction.user.id
+            );
+        }
+
+        await interaction.update({
+            embeds: [buildPartyEmbed(party)],
+            components: [buildPartyButtons(partyId)],
+        });
+
+    } catch (error) {
+        await interaction.reply({
+            content: `❌ ${error.message}`,
+            flags: ['Ephemeral'],
+        });
+    }
+}
 
 export const partyCreateHandler = {
     customId: 'party_create',
@@ -75,13 +162,35 @@ export const partyMyHandler = {
                     `**${party.instance}**\n` +
                     `Party ID: \`${party.id}\`\n` +
                     `Status: ${party.status || 'open'}\n` +
-                    `Members: ${party.members?.length || 0}\n`
-                ).join('\n')
+                    `Members: ${party.members?.length || 0}/${MAX_MEMBERS}\n` +
+                    `Reserves: ${party.reserves?.length || 0}`
+                ).join('\n\n')
             );
 
         await interaction.reply({
             embeds: [embed],
             flags: ['Ephemeral'],
         });
+    },
+};
+
+export const partyJoinHandler = {
+    customId: 'party_join',
+    async execute(interaction, client, args) {
+        await handlePartyAction(interaction, args, 'join');
+    },
+};
+
+export const partyLeaveHandler = {
+    customId: 'party_leave',
+    async execute(interaction, client, args) {
+        await handlePartyAction(interaction, args, 'leave');
+    },
+};
+
+export const partyReserveHandler = {
+    customId: 'party_reserve',
+    async execute(interaction, client, args) {
+        await handlePartyAction(interaction, args, 'reserve');
     },
 };
