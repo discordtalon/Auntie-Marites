@@ -115,6 +115,18 @@ export function getReactionRolesPrefix(guildId) {
 export function getServerCountersKey(guildId) {
     return `guild:${guildId}:counters`;
 }
+// Party Organizer
+export const getPartyKey = (guildId, partyId) =>
+    `guild:${guildId}:parties:${partyId}`;
+
+export const getPartiesIndexKey = (guildId) =>
+    `guild:${guildId}:parties:index`;
+
+export const getPartyCounterKey = (guildId) =>
+    `guild:${guildId}:parties:counter`;
+
+export const getPartyOrganizerConfigKey = (guildId) =>
+    `guild:${guildId}:parties:config`;
 
 export function getGiveawayEntryKey(userId, giveawayId) {
     return `giveaway:${userId}:${giveawayId}`;
